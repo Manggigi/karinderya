@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KarinderYa — Find Your Next Kainan</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #E85D2C;
+            --primary-dark: #C44A1E;
+            --secondary: #F5A623;
+            --bg: #FFF8F0;
+            --card-bg: #FFFFFF;
+            --text: #2D1B0E;
+            --text-light: #7A5C3E;
+            --border: #F0E0D0;
+            --star: #F5A623;
+            --badge-bg: #FFF0E0;
+            --shadow: 0 2px 12px rgba(45,27,14,0.08);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 1.5rem 1rem;
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 16px rgba(232,93,44,0.3);
+        }
+        .header h1 { font-size: 1.8rem; font-weight: 800; }
+        .header h1 span { color: var(--secondary); }
+        .header p { font-size: 0.85rem; opacity: 0.9; margin-top: 0.25rem; }
+
+        /* Search & Filters */
+        .search-section {
+            padding: 1rem;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .search-bar {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 0.75rem;
+        }
+        .search-bar input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: border 0.2s;
+        }
+        .search-bar input:focus { border-color: var(--primary); }
+
+        .filters {
+            display: flex;
+            gap: 0.5rem;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+            -webkit-overflow-scrolling: touch;
+        }
+        .filter-chip {
+            padding: 0.5rem 1rem;
+            background: var(--card-bg);
+            border: 2px solid var(--border);
+            border-radius: 20px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.2s;
+            color: var(--text-light);
+        }
+        .filter-chip:hover, .filter-chip.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+        }
+
+        /* Cards */
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 0 1rem 6rem;
+        }
+        .results-count {
+            font-size: 0.85rem;
+            color: var(--text-light);
+            margin-bottom: 0.75rem;
+        }
+        .card-grid {
+            display: grid;
+            gap: 1rem;
+        }
+        .card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            overflow: hidden;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px rgba(45,27,14,0.12);
+        }
+        .card-img {
+            height: 160px;
+            background-size: cover;
+            background-position: center;
+            position: relative;
+        }
+        .card-price-badge {
+            position: absolute;
+            top: 0.75rem;
+            right: 0.75rem;
+            background: rgba(255,255,255,0.95);
+            padding: 0.25rem 0.6rem;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: var(--primary);
+        }
+        .card-body { padding: 1rem; }
+        .card-name { font-size: 1.15rem; font-weight: 700; margin-bottom: 0.25rem; }
+        .card-location {
+            font-size: 0.8rem;
+            color: var(--text-light);
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .card-rating {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            margin-bottom: 0.5rem;
+        }
+        .stars { color: var(--star); font-size: 0.9rem; }
+        .rating-num { font-size: 0.85rem; font-weight: 600; }
+        .review-count { font-size: 0.75rem; color: var(--text-light); }
+        .card-dishes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+        }
+        .dish-tag {
+            background: var(--badge-bg);
+            color: var(--primary-dark);
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 200;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal {
+            background: var(--card-bg);
+            border-radius: 20px 20px 0 0;
+            width: 100%;
+            max-width: 800px;
+            max-height: 85vh;
+            overflow-y: auto;
+            animation: slideUp 0.3s ease;
+        }
+        @keyframes slideUp {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        .modal-header {
+            position: sticky;
+            top: 0;
+            background: var(--card-bg);
+            padding: 1.25rem 1.25rem 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border);
+        }
+        .modal-header h2 { font-size: 1.3rem; }
+        .modal-close {
+            width: 32px; height: 32px;
+            border: none; background: var(--badge-bg);
+            border-radius: 50%; cursor: pointer;
+            font-size: 1.2rem; color: var(--text-light);
+        }
+        .modal-body { padding: 1.25rem; }
+        .modal-location { color: var(--text-light); font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .modal-rating { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 1rem; }
+        .menu-title { font-weight: 700; font-size: 1.1rem; margin-bottom: 0.75rem; }
+        .menu-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .menu-item:last-child { border: none; }
+        .menu-dish { font-weight: 500; }
+        .menu-desc { font-size: 0.8rem; color: var(--text-light); margin-top: 0.15rem; }
+        .menu-price { font-weight: 700; color: var(--primary); white-space: nowrap; }
+
+        /* FAB */
+        .fab {
+            position: fixed;
+            bottom: 1.5rem;
+            right: 1.5rem;
+            width: 56px; height: 56px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 1.8rem;
+            cursor: pointer;
+            box-shadow: 0 4px 16px rgba(232,93,44,0.4);
+            z-index: 150;
+            transition: transform 0.2s;
+        }
+        .fab:hover { transform: scale(1.1); }
+
+        /* Add Form Modal */
+        .form-group { margin-bottom: 1rem; }
+        .form-group label {
+            display: block;
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-bottom: 0.35rem;
+            color: var(--text-light);
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 0.7rem;
+            border: 2px solid var(--border);
+            border-radius: 10px;
+            font-size: 0.95rem;
+            outline: none;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            border-color: var(--primary);
+        }
+        .form-group textarea { resize: vertical; min-height: 80px; }
+        .btn-submit {
+            width: 100%;
+            padding: 0.85rem;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-submit:hover { background: var(--primary-dark); }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-light);
+        }
+        .empty-state .emoji { font-size: 3rem; margin-bottom: 0.5rem; }
+
+        @media (min-width: 600px) {
+            .card-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🍛 Karinder<span>Ya</span></h1>
+    <p>Find your next kainan in QC</p>
+</div>
+
+<div class="search-section">
+    <div class="search-bar">
+        <input type="text" id="searchInput" placeholder="Search carinderia, dish, or barangay...">
+    </div>
+    <div class="filters" id="filters"></div>
+</div>
+
+<div class="container">
+    <div class="results-count" id="resultsCount"></div>
+    <div class="card-grid" id="cardGrid"></div>
+</div>
+
+<button class="fab" onclick="openAddForm()">+</button>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="detailModal" onclick="closeDetailModal(event)">
+    <div class="modal" id="detailContent"></div>
+</div>
+
+<!-- Add Form Modal -->
+<div class="modal-overlay" id="addModal" onclick="closeAddModal(event)">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>Add Carinderia</h2>
+            <button class="modal-close" onclick="closeAddModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <form id="addForm" onsubmit="submitCarinderia(event)">
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="formName" required placeholder="e.g. Aling Nena's Kainan">
+                </div>
+                <div class="form-group">
+                    <label>Barangay</label>
+                    <select id="formBarangay" required>
+                        <option value="">Select barangay...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Address</label>
+                    <input type="text" id="formAddress" placeholder="Street address">
+                </div>
+                <div class="form-group">
+                    <label>Price Range (avg per meal in ₱)</label>
+                    <select id="formPrice" required>
+                        <option value="₱">₱ Under 50</option>
+                        <option value="₱₱" selected>₱₱ 50-80</option>
+                        <option value="₱₱₱">₱₱₱ 80+</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Popular Dishes (comma-separated)</label>
+                    <input type="text" id="formDishes" required placeholder="e.g. Adobo, Sinigang, Tapsilog">
+                </div>
+                <div class="form-group">
+                    <label>Menu Items (one per line: Dish Name - ₱Price)</label>
+                    <textarea id="formMenu" placeholder="Adobo - ₱45&#10;Sinigang - ₱50&#10;Rice - ₱10"></textarea>
+                </div>
+                <button type="submit" class="btn-submit">Add Carinderia 🍛</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+const BARANGAYS = [
+    "Commonwealth", "Batasan Hills", "Holy Spirit", "Payatas",
+    "Fairview", "Novaliches", "Tandang Sora", "Cubao",
+    "Kamuning", "Diliman", "UP Campus", "Project 6",
+    "Philam", "Teachers Village", "Sikatuna Village"
+];
+
+const carinderias = [
+    {
+        id: 1,
+        name: "Aling Rosa's Lutong Bahay",
+        barangay: "Commonwealth",
+        address: "123 Commonwealth Ave",
+        price: "₱",
+        rating: 4.7,
+        reviews: 128,
+        dishes: ["Adobo", "Sinigang", "Pinakbet"],
+        img: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Pork Adobo", desc: "Classic soy-vinegar braised pork", price: 45 },
+            { name: "Sinigang na Baboy", desc: "Sour pork soup with kangkong", price: 50 },
+            { name: "Pinakbet", desc: "Mixed veggies with bagoong", price: 40 },
+            { name: "Fried Tilapia", desc: "Crispy whole tilapia", price: 55 },
+            { name: "Rice", desc: "Steamed white rice", price: 10 },
+        ]
+    },
+    {
+        id: 2,
+        name: "Mang Tomas Kainan",
+        barangay: "Batasan Hills",
+        address: "45 Batasan Rd",
+        price: "₱₱",
+        rating: 4.5,
+        reviews: 89,
+        dishes: ["Bulalo", "Kare-Kare", "Lechon Kawali"],
+        img: "https://images.unsplash.com/photo-1567620905732-2d1ec7ab7445?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Bulalo", desc: "Beef bone marrow soup", price: 85 },
+            { name: "Kare-Kare", desc: "Oxtail peanut stew", price: 80 },
+            { name: "Lechon Kawali", desc: "Crispy deep-fried pork belly", price: 75 },
+            { name: "Bicol Express", desc: "Spicy coconut pork", price: 60 },
+            { name: "Rice", desc: "Steamed white rice", price: 12 },
+        ]
+    },
+    {
+        id: 3,
+        name: "Ate Beth's Tapsilogan",
+        barangay: "Holy Spirit",
+        address: "78 Holy Spirit Dr",
+        price: "₱",
+        rating: 4.8,
+        reviews: 215,
+        dishes: ["Tapsilog", "Longsilog", "Cornsilog"],
+        img: "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Tapsilog", desc: "Beef tapa + sinangag + itlog", price: 55 },
+            { name: "Longsilog", desc: "Longganisa + sinangag + itlog", price: 50 },
+            { name: "Cornsilog", desc: "Corned beef + sinangag + itlog", price: 50 },
+            { name: "Bangsilog", desc: "Bangus + sinangag + itlog", price: 55 },
+            { name: "Extra Rice", desc: "Garlic fried rice", price: 15 },
+        ]
+    },
+    {
+        id: 4,
+        name: "Kuya Jun's Grill",
+        barangay: "Fairview",
+        address: "Fairview Terraces area",
+        price: "₱₱",
+        rating: 4.3,
+        reviews: 67,
+        dishes: ["Isaw", "Pork BBQ", "Chicken Inasal"],
+        img: "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Pork BBQ (3pcs)", desc: "Sweet-style street BBQ", price: 45 },
+            { name: "Chicken Inasal", desc: "Grilled chicken with annatto", price: 75 },
+            { name: "Isaw (5pcs)", desc: "Grilled chicken intestine", price: 25 },
+            { name: "Betamax (5pcs)", desc: "Grilled coagulated blood", price: 25 },
+            { name: "Java Rice", desc: "Flavored yellow rice", price: 15 },
+        ]
+    },
+    {
+        id: 5,
+        name: "Nanay's Pares House",
+        barangay: "Cubao",
+        address: "Near Araneta Center",
+        price: "₱",
+        rating: 4.6,
+        reviews: 342,
+        dishes: ["Beef Pares", "Mami", "Tokwa't Baboy"],
+        img: "https://images.unsplash.com/photo-1476224203421-9ac39bcb3327?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Beef Pares", desc: "Sweet braised beef with rice", price: 55 },
+            { name: "Beef Mami", desc: "Beef noodle soup", price: 45 },
+            { name: "Tokwa't Baboy", desc: "Tofu and pork in vinegar", price: 40 },
+            { name: "Goto", desc: "Beef tripe rice porridge", price: 35 },
+            { name: "Rice", desc: "Plain white rice", price: 10 },
+        ]
+    },
+    {
+        id: 6,
+        name: "Lola Fe's Karenderia",
+        barangay: "Diliman",
+        address: "Near UP Shopping Center",
+        price: "₱",
+        rating: 4.9,
+        reviews: 456,
+        dishes: ["Sinigang", "Tinola", "Laing"],
+        img: "https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Sinigang na Hipon", desc: "Sour shrimp soup", price: 60 },
+            { name: "Chicken Tinola", desc: "Ginger chicken soup", price: 45 },
+            { name: "Laing", desc: "Taro leaves in coconut milk", price: 40 },
+            { name: "Tortang Talong", desc: "Eggplant omelette", price: 35 },
+            { name: "Rice", desc: "Unlimited rice!", price: 15 },
+        ]
+    },
+    {
+        id: 7,
+        name: "Tito Boy's Ihaw-Ihaw",
+        barangay: "Tandang Sora",
+        address: "Tandang Sora Ave",
+        price: "₱₱",
+        rating: 4.4,
+        reviews: 98,
+        dishes: ["Inihaw na Liempo", "Sisig", "Grilled Squid"],
+        img: "https://images.unsplash.com/photo-1544025162-d76694265947?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Inihaw na Liempo", desc: "Grilled pork belly", price: 85 },
+            { name: "Sizzling Sisig", desc: "Chopped pork face on hot plate", price: 90 },
+            { name: "Grilled Squid", desc: "Stuffed inihaw na pusit", price: 80 },
+            { name: "Inihaw na Bangus", desc: "Grilled stuffed milkfish", price: 95 },
+            { name: "Rice", desc: "Steamed white rice", price: 12 },
+        ]
+    },
+    {
+        id: 8,
+        name: "Aling Cely's Halo-Halo",
+        barangay: "Kamuning",
+        address: "Kamuning Road",
+        price: "₱",
+        rating: 4.5,
+        reviews: 178,
+        dishes: ["Halo-Halo", "Palabok", "Lumpiang Shanghai"],
+        img: "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Halo-Halo Special", desc: "The works — ube, leche flan, macapuno", price: 55 },
+            { name: "Palabok", desc: "Rice noodles in shrimp sauce", price: 45 },
+            { name: "Lumpiang Shanghai (8pcs)", desc: "Crispy spring rolls", price: 40 },
+            { name: "Pancit Canton", desc: "Stir-fried egg noodles", price: 40 },
+            { name: "Mais con Yelo", desc: "Sweet corn shaved ice", price: 30 },
+        ]
+    },
+    {
+        id: 9,
+        name: "Mang Kanor's Lugawan",
+        barangay: "Payatas",
+        address: "Payatas Road",
+        price: "₱",
+        rating: 4.2,
+        reviews: 54,
+        dishes: ["Lugaw", "Tokwa", "Kwek-Kwek"],
+        img: "https://images.unsplash.com/photo-1512058564366-18510be2db19?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Lugaw Special", desc: "Rice porridge with egg and tokwa", price: 25 },
+            { name: "Goto", desc: "Tripe rice porridge", price: 35 },
+            { name: "Kwek-Kwek (5pcs)", desc: "Deep-fried quail eggs", price: 15 },
+            { name: "Tokwa't Baboy", desc: "Tofu and pork with vinegar", price: 35 },
+            { name: "Arroz Caldo", desc: "Chicken rice porridge", price: 30 },
+        ]
+    },
+    {
+        id: 10,
+        name: "Kusina ni Inday",
+        barangay: "Teachers Village",
+        address: "Maginhawa Street",
+        price: "₱₱₱",
+        rating: 4.7,
+        reviews: 203,
+        dishes: ["Crispy Pata", "Kaldereta", "Bangus Belly"],
+        img: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?w=400&h=200&fit=crop",
+        menu: [
+            { name: "Crispy Pata", desc: "Deep-fried pork knuckle", price: 280 },
+            { name: "Kaldereta", desc: "Beef stew with liver sauce", price: 95 },
+            { name: "Bangus Belly", desc: "Grilled milkfish belly", price: 110 },
+            { name: "Kare-Kare", desc: "Oxtail peanut stew", price: 120 },
+            { name: "Rice", desc: "Unlimited rice", price: 20 },
+        ]
+    }
+];
+
+// State
+let activeFilter = "All";
+
+// Init
+function init() {
+    renderFilters();
+    renderCards(carinderias);
+    populateBarangayDropdown();
+    document.getElementById('searchInput').addEventListener('input', handleSearch);
+}
+
+function renderFilters() {
+    const container = document.getElementById('filters');
+    const filters = ["All", ...BARANGAYS.filter(b => carinderias.some(c => c.barangay === b))];
+    container.innerHTML = filters.map(f =>
+        `<div class="filter-chip ${f === activeFilter ? 'active' : ''}" onclick="setFilter('${f}')">${f}</div>`
+    ).join('');
+}
+
+function setFilter(f) {
+    activeFilter = f;
+    renderFilters();
+    handleSearch();
+}
+
+function handleSearch() {
+    const q = document.getElementById('searchInput').value.toLowerCase();
+    let results = carinderias;
+
+    if (activeFilter !== "All") {
+        results = results.filter(c => c.barangay === activeFilter);
+    }
+    if (q) {
+        results = results.filter(c =>
+            c.name.toLowerCase().includes(q) ||
+            c.barangay.toLowerCase().includes(q) ||
+            c.dishes.some(d => d.toLowerCase().includes(q)) ||
+            c.menu.some(m => m.name.toLowerCase().includes(q))
+        );
+    }
+    renderCards(results);
+}
+
+function renderStars(rating) {
+    const full = Math.floor(rating);
+    const half = rating % 1 >= 0.5 ? 1 : 0;
+    const empty = 5 - full - half;
+    return '★'.repeat(full) + (half ? '½' : '') + '☆'.repeat(empty);
+}
+
+function renderCards(list) {
+    const grid = document.getElementById('cardGrid');
+    const count = document.getElementById('resultsCount');
+    count.textContent = `${list.length} carinderia${list.length !== 1 ? 's' : ''} found`;
+
+    if (list.length === 0) {
+        grid.innerHTML = `
+            <div class="empty-state">
+                <div class="emoji">🍽️</div>
+                <p>No carinderias found. Try a different search!</p>
+            </div>`;
+        return;
+    }
+
+    grid.innerHTML = list.map(c => `
+        <div class="card" onclick="openDetail(${c.id})">
+            <div class="card-img" style="background-image: url('${c.img}')">
+                <div class="card-price-badge">${c.price}</div>
+            </div>
+            <div class="card-body">
+                <div class="card-name">${c.name}</div>
+                <div class="card-location">📍 ${c.barangay} · ${c.address}</div>
+                <div class="card-rating">
+                    <span class="stars">${renderStars(c.rating)}</span>
+                    <span class="rating-num">${c.rating}</span>
+                    <span class="review-count">(${c.reviews})</span>
+                </div>
+                <div class="card-dishes">
+                    ${c.dishes.map(d => `<span class="dish-tag">${d}</span>`).join('')}
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function openDetail(id) {
+    const c = carinderias.find(x => x.id === id);
+    if (!c) return;
+
+    document.getElementById('detailContent').innerHTML = `
+        <div class="modal-header">
+            <h2>${c.name}</h2>
+            <button class="modal-close" onclick="closeDetailModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="modal-location">📍 ${c.barangay} · ${c.address}</div>
+            <div class="modal-rating">
+                <span class="stars">${renderStars(c.rating)}</span>
+                <span class="rating-num">${c.rating}</span>
+                <span class="review-count">(${c.reviews} reviews)</span>
+                <span class="card-price-badge" style="position:static; margin-left:0.5rem;">${c.price}</span>
+            </div>
+            <div class="menu-title">📋 Menu</div>
+            ${c.menu.map(m => `
+                <div class="menu-item">
+                    <div>
+                        <div class="menu-dish">${m.name}</div>
+                        <div class="menu-desc">${m.desc}</div>
+                    </div>
+                    <div class="menu-price">₱${m.price}</div>
+                </div>
+            `).join('')}
+        </div>
+    `;
+    document.getElementById('detailModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeDetailModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById('detailModal').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+function openAddForm() {
+    document.getElementById('addModal').classList.add('show');
+    document.body.style.overflow = 'hidden';
+}
+function closeAddModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    document.getElementById('addModal').classList.remove('show');
+    document.body.style.overflow = '';
+}
+
+function populateBarangayDropdown() {
+    const sel = document.getElementById('formBarangay');
+    BARANGAYS.forEach(b => {
+        const opt = document.createElement('option');
+        opt.value = b; opt.textContent = b;
+        sel.appendChild(opt);
+    });
+}
+
+function submitCarinderia(e) {
+    e.preventDefault();
+    const name = document.getElementById('formName').value;
+    const barangay = document.getElementById('formBarangay').value;
+    const address = document.getElementById('formAddress').value;
+    const price = document.getElementById('formPrice').value;
+    const dishes = document.getElementById('formDishes').value.split(',').map(d => d.trim());
+    const menuText = document.getElementById('formMenu').value;
+    const menu = menuText.split('\n').filter(l => l.includes('-')).map(l => {
+        const [namePart, pricePart] = l.split('-').map(s => s.trim());
+        return { name: namePart, desc: "", price: parseInt(pricePart.replace(/[^\d]/g, '')) || 0 };
+    });
+
+    carinderias.push({
+        id: Date.now(),
+        name, barangay, address, price,
+        rating: 0, reviews: 0,
+        dishes, menu,
+        img: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?w=400&h=200&fit=crop"
+    });
+
+    closeAddModal();
+    document.getElementById('addForm').reset();
+    handleSearch();
+}
+
+init();
+</script>
+</body>
+</html>
